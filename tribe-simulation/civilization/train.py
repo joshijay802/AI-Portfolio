@@ -1,88 +1,64 @@
+"""Evolve each tribe's survival traits over generations, headless.
 
-import os
+Usage: python -m civilization.train [generations] [max_steps] [seed]
+
+A generation runs until every person has died or `max_steps` (15 minutes each) pass.
+Then the best tribe's traits are kept with a small mutation and copied to the others
+with a larger one (CivilizationEnv.evolve_traits). Results go to results/training.csv.
+"""
+import csv
 import sys
-import numpy as np
-import pickle
-import time
+from pathlib import Path
 
-# Ensure root is in path
-root_path = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-if root_path not in sys.path:
-    sys.path.append(root_path)
+import numpy as np
 
 from civilization.env import CivilizationEnv
-from civilization.dynamics import (
-    IDX_X, IDX_Y, IDX_CALORIES, IDX_HYDRATION, IDX_STAMINA, IDX_AGE, IDX_TEMP, IDX_WETNESS,
-    AGE_INFANT
-)
+from civilization.policy import choose_action
 
-def train_evolutionary(num_generations=50):
-    print(f"Starting Evolutionary Training 3.0 (Caves & Hydro)...")
+
+def run_generation(env, max_steps):
+    steps = 0
+    peak = len(env.agents)
+    while env.agents and steps < max_steps:
+        actions = {
+            a: choose_action(env.civilizations[a], env.world_time, env.terrain_map, env.water_map, env.food_map, env.traits_for(a))
+            for a in env.agents
+        }
+        env.step(actions)
+        peak = max(peak, len(env.agents))
+        steps += 1
+    return steps, peak
+
+
+def train(generations=20, max_steps=2000, seed=0, out="results/training.csv"):
+    np.random.seed(seed)
     env = CivilizationEnv()
-    
-    best_overall_score = -1
-    best_overall_dna = None
-    
-    for gen in range(1, num_generations + 1):
-        obs, infos = env.reset()
-        done = False
-        total_steps = 0
-        
-        while not done and total_steps < 8000:
-            actions = {}
-            active_agents = env.agents
-            if not active_agents:
-                break
-                
-            for agent in active_agents:
-                state = env.civilizations[agent]
-                x, y = state[IDX_X], state[IDX_Y]
-                cal, hydro, stam = state[IDX_CALORIES], state[IDX_HYDRATION], state[IDX_STAMINA]
-                temp, wet = state[IDX_TEMP], state[IDX_WETNESS]
-                
-                # DNA Weighting (Simple Utility Brain)
-                # Goal: survive as long as possible
-                is_night = env.world_time >= 19 or env.world_time < 6
-                
-                # Decision Tree
-                action = 0
-                if temp < 36.0 or wet > 0.5:
-                    # Danger: seek shelter (simplified)
-                    action = np.random.randint(1, 9)
-                elif hydro < 50:
-                    target_map = env.water_map
-                    # Move to water
-                elif cal < 800:
-                    target_map = env.food_map
-                    # Move to food
-                elif stam < 30 or (is_night and stam < 70):
-                    action = 0 # Sleep
-                else:
-                    action = np.random.randint(1, 9)
-                    
-                # Simple navigation for training
-                if action != 0:
-                    # (Navigation omitted for brevity, will use random move during training to favor DNA selection)
-                    action = np.random.randint(1, 9)
-                
-                actions[agent] = action
-            
-            obs, rewards, terms, truncs, infos = env.step(actions)
-            total_steps += 1
-            if not env.agents: done = True
+    rows = []
+    for gen in range(1, generations + 1):
+        env.reset(options={"evolve": gen > 1})
+        traits = {civ: env.civ_traits[civ].round(2).tolist() for civ in env.civ_names}
+        steps, peak = run_generation(env, max_steps)
+        best = max(env.performance, key=env.performance.get)
+        rows.append({
+            "generation": gen,
+            "survived_hours": steps / 4,
+            "alive_at_end": len(env.agents),
+            "peak_population": peak,
+            "best_tribe": best,
+            "best_score": round(env.performance[best], 1),
+            "best_traits": traits[best],
+        })
+        print(" | ".join(f"{k}={v}" for k, v in rows[-1].items()))
 
-        gen_score = sum(env.performance.values())
-        print(f"Gen {gen} Finished | Score: {gen_score:.2f} | Pop: {len(env.agents)}")
-        
-        if gen_score > best_overall_score:
-            best_overall_score = gen_score
-            best_overall_dna = env.civ_traits.copy()
-            print(f"New DNA Record Captured.")
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
+    with open(out, "w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=rows[0].keys())
+        writer.writeheader()
+        writer.writerows(rows)
+    print(f"Wrote {out}")
+    return rows
 
-    if best_overall_dna:
-        with open("best_dna.pkl", "wb") as f:
-            pickle.dump(best_overall_dna, f)
-        print("Model saved as best_dna.pkl")
 
 if __name__ == "__main__":
-    train_evolutionary(200)
+    args = [int(a) for a in sys.argv[1:4]]
+    train(*args)

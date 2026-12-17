@@ -38,6 +38,7 @@ CAVE_AMBIENT = 18.0   # Caves are stable
 
 # Physics Constants
 BASE_COOLING_RATE = 0.02
+BODY_HEAT = 0.4  # degrees a body can make back per step while below IDEAL_TEMP; enough for open ground by day, not by night
 WETNESS_COOLING_MULTIPLIER = 5.0
 DRYING_RATE = 0.01
 
@@ -146,6 +147,9 @@ def update_civilization(state, action_code, world_time, terrain_map, food_map, w
     temp_diff = ambient_temp - body_temp
     # Body temp tends towards ambient at a rate relative to cooling factor
     body_temp += temp_diff * cooling_factor
+    # The body makes its own heat, up to IDEAL_TEMP. Shelter and dry skin decide whether that is enough.
+    if body_temp < IDEAL_TEMP:
+        body_temp = min(IDEAL_TEMP, body_temp + BODY_HEAT)
     
     # Hypothermia Thresholds
     if body_temp < 35.0:

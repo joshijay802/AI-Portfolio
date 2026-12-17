@@ -39,8 +39,11 @@ class CivilizationEnv(ParallelEnv):
         self.max_steps = 25000
 
     def reset(self, seed=None, options=None):
-        if self.timestep > 0 and len(self.agents) == 0:
-            self._evolve_traits()
+        if seed is not None:
+            np.random.seed(seed)  # ponytail: global NumPy seed; a per-env Generator if several envs run in one process
+        # A wipeout starts the next generation. Pass options={"evolve": True/False} to decide explicitly.
+        if (options or {}).get("evolve", self.timestep > 0 and len(self.agents) == 0):
+            self.evolve_traits()
             
         self.agents = [f"civ_{i}" for i in range(10)] # Start with more
         self.agent_count = 10
@@ -103,7 +106,12 @@ class CivilizationEnv(ParallelEnv):
             yy, xx = np.ogrid[-cx:100-cx, -cy:100-cy]
             self.terrain_map[xx*xx + yy*yy <= r*r] = TERRAIN_WATER
 
-    def _evolve_traits(self):
+    def traits_for(self, agent):
+        """The evolved traits of this person's tribe, read by civilization.policy."""
+        return self.civ_traits[self.civ_map[agent]]
+
+    def evolve_traits(self):
+        """Start the next generation: the best tribe's traits get a small mutation, the others copy it with a larger one."""
         if not self.performance: return
         best_civ = max(self.performance, key=self.performance.get)
         best_dna = self.civ_traits[best_civ]
