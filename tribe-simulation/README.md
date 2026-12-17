@@ -1,6 +1,6 @@
 # Tribe survival simulation
 
-Three tribes of ten people share a world where food, water and warmth run short. I built it to see which survival habits win when hunger, thirst, cold and night all compete.
+Ten people in three tribes share a world where food, water and warmth run short. I built it to see which survival habits win when hunger, thirst, cold and night all compete.
 
 ![The world at 21:30: the map darkens, a tribe member has hypothermia, and adults feed an infant](docs/night.png)
 
