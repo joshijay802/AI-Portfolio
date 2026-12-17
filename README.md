@@ -18,20 +18,6 @@ Contact: [LinkedIn](https://www.linkedin.com/in/joshijay802/)
 | [PDF to Markdown](pdf-to-markdown) | Turns PDFs, scans included, into clean Markdown on your own computer | Python, Flask, PyMuPDF4LLM, RapidOCR |
 | [Tribe survival simulation](tribe-simulation) | Three tribes compete for food, water and warmth while their survival habits evolve | Python, PettingZoo, NumPy, Streamlit |
 
-## Skills shown
-
-| Skill | Where to see it |
-|---|---|
-| Vision models for reading documents | Quote Parser |
-| Retrieval-augmented generation (RAG) with sources | HR policy assistant |
-| Chatbots and workflow automation | Telegram order bot |
-| Measuring AI quality with test sets of known answers | Quote Parser, HR policy assistant |
-| Document processing and OCR | PDF to Markdown, Quote Parser |
-| Simulation and multi-agent systems | Tribe survival simulation |
-| Full-stack web apps | React, FastAPI, Flask and Streamlit apps |
-| Security | API keys kept off the browser, spreadsheet-safe exports, sanitised previews |
-| Testing and CI | Every project's tests run automatically on each push |
-
 ## A closer look
 
 ### Quote Parser
