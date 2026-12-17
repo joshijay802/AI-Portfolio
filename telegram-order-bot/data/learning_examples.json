@@ -1,0 +1,7 @@
+[
+  {
+    "user_input": "I want 5 apples but the red ones",
+    "correct_interpretation": "User wants 'Red Delicious Apples' specifically, not generic apples.",
+    "correction_note": "Initial Seed Example"
+  }
+]

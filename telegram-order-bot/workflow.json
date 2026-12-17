@@ -1,0 +1,460 @@
+{
+  "name": "Grocery Store Automation Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "trigger-telegram",
+      "name": "Telegram_Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram Order Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "run_id",
+              "value": "={{ $execution.id }}"
+            },
+            {
+              "name": "user_id",
+              "value": "={{ $json.message.chat.id }}"
+            },
+            {
+              "name": "user_input",
+              "value": "={{ $json.message.text }}"
+            },
+            {
+              "name": "timestamp",
+              "value": "={{ $now }}"
+            }
+          ]
+        }
+      },
+      "id": "init-context",
+      "name": "Layer 1: Init Context",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Layer 1: Loop Detection\n// Check if the last 3 messages from this user were identical (mock logic)\n// In production, you'd check a database or the n8n execution history.\n\nconst currentInput = $input.item.json.user_input;\n// For now, we pass. Implementation depends on external storage.\nreturn $input.item;"
+      },
+      "id": "loop-detection",
+      "name": "Layer 1: Loop Detection",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        400,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fileSelector": "/home/node/.n8n/grocery_data/inventory_template.csv",
+        "options": {}
+      },
+      "id": "read-inventory",
+      "name": "Read Inventory",
+      "type": "n8n-nodes-base.spreadsheetFile",
+      "typeVersion": 1,
+      "position": [
+        600,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const fs = require('fs');\nconst data = fs.readFileSync('/home/node/.n8n/grocery_data/learning_examples.json', 'utf8');\nreturn [{json: {learning_examples: JSON.parse(data)}}];"
+      },
+      "id": "read-learning",
+      "name": "Read Learning Examples",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        600,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o",
+        "messages": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are a Grocery Operations Assistant. \nYOUR GOAL: Help customers place orders, checking stock from the provided inventory.\n\nCRITICAL RULES:\n1. INPUTS: You have access to INVENTORY and LEARNING_EXAMPLES (past mistakes).\n2. OUTPUT: You MUST output strict JSON.\n3. NO ASSUMPTIONS: If quantity/variant is missing, ASK. Do not guess.\n4. CONFIDENCE: Rate 0.0-1.0. If < 0.8, you MUST ask a clarifying question.\n5. SAFETY: If abusive/stuck, intent = 'ESCALATE'.\n\nJSON SCHEMA:\n{\n  \"thought\": \"string\",\n  \"intent\": \"NEW_ORDER\" | \"CONFIRM\" | \"CANCEL\" | \"CORRECTION\" | \"INFO\" | \"ESCALATE\",\n  \"order_items\": [ { \"product_id\": \"string\", \"qty\": number } ],\n  \"clarifying_question\": \"string (if confidence < 0.8)\",\n  \"final_response_text\": \"string (for user)\",\n  \"confidence_score\": number\n}\n\nINVENTORY CONTEXT:\n{{ $items('Read Inventory')[0].json }}\n\nLEARNING EXAMPLES:\n{{ $items('Read Learning Examples')[0].json }}"
+            },
+            {
+              "role": "user",
+              "content": "={{ $('init-context').item.json.user_input }}"
+            }
+          ]
+        },
+        "jsonOutput": true
+      },
+      "id": "llm-sandbox",
+      "name": "Layer 3: LLM Sandbox",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [
+        900,
+        0
+      ],
+      "credentials": {
+        "openAiApi": {
+          "name": "OpenAI Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $json.confidence_score }}",
+              "operation": "smaller",
+              "value2": 0.8
+            }
+          ]
+        }
+      },
+      "id": "check-confidence",
+      "name": "Layer 4: Confidence Check",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('init-context').item.json.user_id }}",
+        "text": "={{ $json.clarifying_question || \"I'm not sure, could you clarify?\" }}"
+      },
+      "id": "ask-clarification",
+      "name": "Action: Ask Clarification",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        -200
+      ],
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram Order Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "string",
+        "value1": "={{ $json.intent }}",
+        "rules": {
+          "rules": [
+            {
+              "value2": "NEW_ORDER"
+            },
+            {
+              "value2": "CONFIRM"
+            },
+            {
+              "value2": "CANCEL"
+            },
+            {
+              "value2": "CORRECTION"
+            },
+            {
+              "value2": "ESCALATE"
+            }
+          ]
+        }
+      },
+      "id": "switch-intent",
+      "name": "Router: Intent Switch",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "123456789_ADMIN",
+        "text": "⚠️ ESCALATION REQUIRED. User {{ $('init-context').item.json.user_id }} is stuck."
+      },
+      "id": "escalate-admin",
+      "name": "Action: Notify Admin",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [
+        1600,
+        600
+      ],
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram Admin Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "fileSelector": "/home/node/.n8n/grocery_data/orders_template.csv",
+        "options": {}
+      },
+      "id": "write-order",
+      "name": "Action: Write Pending Order",
+      "type": "n8n-nodes-base.spreadsheetFile",
+      "typeVersion": 1,
+      "position": [
+        1600,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('init-context').item.json.user_id }}",
+        "text": "={{ $json.final_response_text }}"
+      },
+      "id": "reply-user",
+      "name": "Reply to User",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [
+        1900,
+        0
+      ],
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram Order Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const fs = require('fs');\nconst inventoryPath = '/home/node/.n8n/grocery_data/inventory_template.csv';\n\nconst inventoryItems = $('Read Inventory').all().map(i => i.json);\nconst orderItems = $input.item.json.order_items;\n\n// Update Stock\nfor (const orderItem of orderItems) {\n  const product = inventoryItems.find(p => p.ProductID === orderItem.product_id);\n  if (product) {\n    product.StockQuantity = parseInt(product.StockQuantity) - orderItem.qty;\n  }\n}\n\n// Convert to CSV\nconst header = Object.keys(inventoryItems[0]).join(',');\nconst rows = inventoryItems.map(item => Object.values(item).join(','));\nconst csvContent = [header, ...rows].join('\\n');\n\n// Write to Disk\nfs.writeFileSync(inventoryPath, csvContent);\n\nreturn $input.item;"
+      },
+      "id": "update-inventory",
+      "name": "Action: Update Inventory (Confirm)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        1600,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "fileSelector": "/home/node/.n8n/grocery_data/orders_template.csv",
+        "options": {}
+      },
+      "id": "write-confirmed",
+      "name": "Action: Write Confirmed Order",
+      "type": "n8n-nodes-base.spreadsheetFile",
+      "typeVersion": 1,
+      "position": [
+        1750,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "grocery-test",
+        "options": {}
+      },
+      "id": "dev-webhook",
+      "name": "Dev Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "Telegram_Trigger": {
+      "main": [
+        [
+          {
+            "node": "Layer 1: Init Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Layer 1: Init Context": {
+      "main": [
+        [
+          {
+            "node": "Layer 1: Loop Detection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Layer 1: Loop Detection": {
+      "main": [
+        [
+          {
+            "node": "Read Inventory",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Read Learning Examples",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Inventory": {
+      "main": [
+        [
+          {
+            "node": "Layer 3: LLM Sandbox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Learning Examples": {
+      "main": [
+        [
+          {
+            "node": "Layer 3: LLM Sandbox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Layer 3: LLM Sandbox": {
+      "main": [
+        [
+          {
+            "node": "Layer 4: Confidence Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Layer 4: Confidence Check": {
+      "main": [
+        [
+          {
+            "node": "Action: Ask Clarification",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Router: Intent Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Router: Intent Switch": {
+      "main": [
+        [
+          {
+            "node": "Action: Write Pending Order",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Action: Update Inventory (Confirm)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [],
+        [],
+        [
+          {
+            "node": "Action: Notify Admin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Action: Update Inventory (Confirm)": {
+      "main": [
+        [
+          {
+            "node": "Action: Write Confirmed Order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Action: Write Confirmed Order": {
+      "main": [
+        [
+          {
+            "node": "Reply to User",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Action: Write Pending Order": {
+      "main": [
+        [
+          {
+            "node": "Reply to User",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dev Webhook": {
+      "main": [
+        [
+          {
+            "node": "Layer 1: Init Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

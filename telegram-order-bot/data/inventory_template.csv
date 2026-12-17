@@ -1,0 +1,5 @@
+ProductID,ProductName,StockQuantity,Price,Unit
+PROD_001,Apple,100,2.50,kg
+PROD_002,Milk,50,1.50,liter
+PROD_003,Bread,30,2.00,loaf
+PROD_004,Eggs,100,5.00,dozen
