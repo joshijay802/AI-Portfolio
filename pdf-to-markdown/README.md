@@ -11,7 +11,7 @@ AI tools read Markdown far better than PDFs. Most converters I tried either lost
 ## What it does
 
 - Converts one or many PDFs. Headings, lists, tables, footnotes and code blocks become proper Markdown.
-- Reads scanned pages with offline OCR (RapidOCR). Pages that already have a text layer keep their own text.
+- Reads scanned pages with OCR (RapidOCR) on your own machine. Its models, about 30 MB, download once on the first scan; after that it works offline. Pages that already have a text layer keep their own text.
 - Shows a rendered preview or the raw Markdown. Copy it, download a `.md`, or download every file as one `.zip`.
 - Options: embed figures as images, mark page breaks (`---` and `<!-- Page N -->`), keep running headers and footers.
 
