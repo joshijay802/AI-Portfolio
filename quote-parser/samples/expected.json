@@ -1,0 +1,114 @@
+{
+  "quote-digital.pdf": {
+    "currency": "USD",
+    "items": [
+      {
+        "description": "Stainless steel ball valve, 2 in, PN16",
+        "quantity": 12,
+        "unit_price": 48.5,
+        "tax": 58.2,
+        "total": 640.2
+      },
+      {
+        "description": "Centrifugal pump, 1.5 kW, cast iron body",
+        "quantity": 2,
+        "unit_price": 1240.0,
+        "tax": 248.0,
+        "total": 2728.0
+      },
+      {
+        "description": "Flange gasket set, DN50 (pack of 10)",
+        "quantity": 6,
+        "unit_price": 18.75,
+        "tax": 11.25,
+        "total": 123.75
+      },
+      {
+        "description": "Pressure gauge, 0 to 10 bar, 100 mm dial",
+        "quantity": 8,
+        "unit_price": 22.4,
+        "tax": 17.92,
+        "total": 197.12
+      },
+      {
+        "description": "Installation and commissioning, 1 day on site",
+        "quantity": 1,
+        "unit_price": 650.0,
+        "tax": 65.0,
+        "total": 715.0
+      }
+    ],
+    "subtotal": 4003.7,
+    "tax": 400.37,
+    "grand_total": 4404.07,
+    "red_flags_mention": [
+      [
+        "7 day",
+        "seven day",
+        "valid"
+      ],
+      [
+        "advance"
+      ],
+      [
+        "freight"
+      ]
+    ]
+  },
+  "quote-scanned.pdf": {
+    "currency": "USD",
+    "items": [
+      {
+        "description": "Stainless steel ball valve, 2 in, PN16",
+        "quantity": 12,
+        "unit_price": 48.5,
+        "tax": 58.2,
+        "total": 640.2
+      },
+      {
+        "description": "Centrifugal pump, 1.5 kW, cast iron body",
+        "quantity": 2,
+        "unit_price": 1240.0,
+        "tax": 248.0,
+        "total": 2728.0
+      },
+      {
+        "description": "Flange gasket set, DN50 (pack of 10)",
+        "quantity": 6,
+        "unit_price": 18.75,
+        "tax": 11.25,
+        "total": 123.75
+      },
+      {
+        "description": "Pressure gauge, 0 to 10 bar, 100 mm dial",
+        "quantity": 8,
+        "unit_price": 22.4,
+        "tax": 17.92,
+        "total": 197.12
+      },
+      {
+        "description": "Installation and commissioning, 1 day on site",
+        "quantity": 1,
+        "unit_price": 650.0,
+        "tax": 65.0,
+        "total": 715.0
+      }
+    ],
+    "subtotal": 4003.7,
+    "tax": 400.37,
+    "grand_total": 4404.07,
+    "red_flags_mention": [
+      [
+        "7 day",
+        "seven day",
+        "valid"
+      ],
+      [
+        "advance"
+      ],
+      [
+        "freight"
+      ]
+    ]
+  }
+}
