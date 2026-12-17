@@ -1,0 +1,13 @@
+[
+  {"id": "leave", "session": "a", "ask": "How many days of annual leave do I get?", "expect": [["20 days"]]},
+  {"id": "leave-interns", "session": "a", "ask": "And for interns?", "expect": [["1 day"], ["month"]]},
+  {"id": "carry-over", "session": "b", "ask": "Can I carry unused leave into next year?", "expect": [["5"], ["31 March"]]},
+  {"id": "remote", "session": "c", "ask": "How many days a week can I work from home?", "expect": [["3 days", "three days"]]},
+  {"id": "hotel", "session": "d", "ask": "What's the hotel limit when I travel for work?", "expect": [["150"]]},
+  {"id": "notice-managers", "session": "e", "ask": "What notice do managers have to give?", "expect": [["2 months", "two months"]]},
+  {"id": "sick-note", "session": "f", "ask": "When do I need a doctor's note?", "expect": [["3"]]},
+  {"id": "learning", "session": "g", "ask": "How big is the learning budget?", "expect": [["1,000", "1000"]]},
+  {"id": "learning-part-time", "session": "g", "ask": "What about part-time staff?", "expect": [["pro rata", "pro-rata", "proportion"]]},
+  {"id": "not-covered", "session": "h", "ask": "How do stock options vest?", "expect": [["does not cover", "doesn't cover", "not covered", "no information", "isn't covered", "not mentioned"]]},
+  {"id": "cites-section", "session": "i", "ask": "How long is probation?", "expect": [["3 months", "three months"], ["Section 6", "Probation"]]}
+]
