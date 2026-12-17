@@ -1,133 +1,116 @@
+"""HR policy assistant: a chat API that answers from the employee handbook only.
+
+Run: python main.py, then open http://127.0.0.1:8000
+"""
+import logging
 import os
+from functools import cache
+from pathlib import Path
+
 import uvicorn
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-from langchain_openai import OpenAIEmbeddings, ChatOpenAI
-from langchain_postgres import PGVector
-from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
-from langchain_core.runnables.history import RunnableWithMessageHistory
-from langchain_community.chat_message_histories import ChatMessageHistory
-from langchain_core.chat_history import BaseChatMessageHistory
-from langchain_classic.chains import create_history_aware_retriever, create_retrieval_chain
-from langchain_classic.chains.combine_documents import create_stuff_documents_chain
+from pydantic import BaseModel, Field
 
-# Load environment variables
 load_dotenv()
+log = logging.getLogger("hr-assistant")
 
-app = FastAPI(title="HR Policy Bot")
-
-# CORS middleware to allow requests from the frontend
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-# Configuration
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
-CONNECTION_STRING = os.getenv("POSTGRES_CONNECTION_STRING")
 COLLECTION_NAME = "company_policies"
+MODEL = os.getenv("OPENAI_MODEL", "gpt-4o")
+TOP_K = 6
 
-# Initialize Retrieval Chain
-embeddings = OpenAIEmbeddings(api_key=OPENAI_API_KEY)
-vector_store = PGVector(
-    embeddings=embeddings,
-    collection_name=COLLECTION_NAME,
-    connection=CONNECTION_STRING,
-    use_jsonb=True,
-)
-retriever = vector_store.as_retriever(search_kwargs={"k": 10})
-llm = ChatOpenAI(model="gpt-4o", api_key=OPENAI_API_KEY)
+CONTEXTUALIZE_PROMPT = """Given the chat history and the latest question, which may refer to earlier \
+messages, rewrite it as a standalone question that makes sense without the history. \
+Do not answer it. If it already stands alone, return it unchanged."""
 
-### Contextualize Question ###
-contextualize_q_system_prompt = """Given a chat history and the latest user question \
-which might reference context in the chat history, formulate a standalone question \
-which can be understood without the chat history. Do NOT answer the question, \
-just reformulate it if needed and otherwise return it as is."""
+ANSWER_PROMPT = """You are HR Companion, a friendly assistant that answers employees' questions \
+about company policy.
 
-contextualize_q_prompt = ChatPromptTemplate.from_messages(
-    [
-        ("system", contextualize_q_system_prompt),
-        MessagesPlaceholder("chat_history"),
-        ("human", "{input}"),
-    ]
-)
-history_aware_retriever = create_history_aware_retriever(
-    llm, retriever, contextualize_q_prompt
-)
+Rules:
+1. Answer only from the handbook passages below. Do not use outside knowledge and do not guess.
+2. Name the handbook section you used, for example "(Section 2, Annual leave)".
+3. If the passages do not answer the question, say that the handbook does not cover it and \
+suggest contacting HR through the HR portal. Never invent a number, date or rule.
+4. Keep answers short and plain. If the rule differs for interns, part-time staff or managers, say so.
 
-### Answer Question ###
-system_prompt = """You are a warm, helpful, and polite HR Policy Assistant named "HR Companion".
-Your goal is to assist employees with their questions about company policies in a friendly and human-like manner.
-
-Your Instructions:
-1. **Answer based on Context**: Use the provided pieces of context to answer the user's question.
-2. **Infer and Deduce**: If the explicit answer is not in the context, try to logically infer it from the available information. If you make an inference, clearly state it (e.g., "Based on the policy X, it implies...").
-3. **Be Honest**: If you truly cannot find the answer or reasonably infer it, politely apologize and state that you don't have that information.
-4. **Tone**: Always be courteous and use natural, conversational language.
-
-Context:
+Handbook passages:
 {context}
 """
 
-qa_prompt = ChatPromptTemplate.from_messages(
-    [
-        ("system", system_prompt),
-        MessagesPlaceholder("chat_history"),
-        ("human", "{input}"),
-    ]
-)
-question_answer_chain = create_stuff_documents_chain(llm, qa_prompt)
+app = FastAPI(title="HR policy assistant")
+_sessions = {}  # ponytail: in-memory chat history, lost on restart; move to Postgres if this runs as more than one process
 
-rag_chain = create_retrieval_chain(history_aware_retriever, question_answer_chain)
 
-### State Management ###
-store = {}
+@cache
+def get_chain():
+    """Build the retrieval chain on first use, so importing this module needs no database or API key."""
+    from langchain_classic.chains import create_history_aware_retriever, create_retrieval_chain
+    from langchain_classic.chains.combine_documents import create_stuff_documents_chain
+    from langchain_core.chat_history import InMemoryChatMessageHistory
+    from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+    from langchain_core.runnables.history import RunnableWithMessageHistory
+    from langchain_openai import ChatOpenAI, OpenAIEmbeddings
+    from langchain_postgres import PGVector
 
-def get_session_history(session_id: str) -> BaseChatMessageHistory:
-    if session_id not in store:
-        store[session_id] = ChatMessageHistory()
-    return store[session_id]
+    store = PGVector(
+        embeddings=OpenAIEmbeddings(),
+        collection_name=COLLECTION_NAME,
+        connection=os.environ["POSTGRES_CONNECTION_STRING"],
+        use_jsonb=True,
+    )
+    llm = ChatOpenAI(model=MODEL, temperature=0)
 
-conversational_rag_chain = RunnableWithMessageHistory(
-    rag_chain,
-    get_session_history,
-    input_messages_key="input",
-    history_messages_key="chat_history",
-    output_messages_key="answer",
-)
+    def prompt(system):
+        return ChatPromptTemplate.from_messages(
+            [("system", system), MessagesPlaceholder("chat_history"), ("human", "{input}")]
+        )
+
+    retriever = create_history_aware_retriever(
+        llm, store.as_retriever(search_kwargs={"k": TOP_K}), prompt(CONTEXTUALIZE_PROMPT)
+    )
+    rag = create_retrieval_chain(retriever, create_stuff_documents_chain(llm, prompt(ANSWER_PROMPT)))
+    return RunnableWithMessageHistory(
+        rag,
+        lambda session_id: _sessions.setdefault(session_id, InMemoryChatMessageHistory()),
+        input_messages_key="input",
+        history_messages_key="chat_history",
+        output_messages_key="answer",
+    )
+
 
 class ChatRequest(BaseModel):
-    query: str
-    session_id: str = "default_session"
+    query: str = Field(min_length=1, max_length=2000)
+    session_id: str = Field(min_length=1, max_length=100)
+
 
 class ChatResponse(BaseModel):
     answer: str
 
+
+@app.get("/")
+def page():
+    return FileResponse(Path(__file__).with_name("index.html"))
+
+
 @app.post("/chat", response_model=ChatResponse)
-async def chat_endpoint(request: ChatRequest):
+def chat(request: ChatRequest):
     try:
-        response = conversational_rag_chain.invoke(
+        result = get_chain().invoke(
             {"input": request.query},
             config={"configurable": {"session_id": request.session_id}},
         )
-        return ChatResponse(answer=response["answer"])
-    except Exception as e:
-        print(f"Error processing request: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception:
+        # The details can include connection strings or provider errors, so they stay in the server log.
+        log.exception("Chat failed")
+        raise HTTPException(status_code=502, detail="The assistant could not answer right now. Please try again.")
+    return ChatResponse(answer=result["answer"])
 
-@app.get("/")
-async def serve_frontend():
-    return FileResponse("index.html")
 
 @app.get("/health")
-async def health_check():
-    return {"status": "healthy"}
+def health():
+    return {"status": "ok"}
+
 
 if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host=os.getenv("HOST", "127.0.0.1"), port=int(os.getenv("PORT", "8000")))
