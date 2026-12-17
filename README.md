@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/joshijay802/AI-Portfolio/actions/workflows/tests.yml/badge.svg)](https://github.com/joshijay802/AI-Portfolio/actions/workflows/tests.yml)
 
-Hi, I'm Jay Joshi. I find the repetitive work that slows a team down and build AI that does it for them. These are my own projects. Client work stays private.
+Hi, I'm Jay Joshi. I find the repetitive work that slows a team down and build AI that does it for them. These are my own projects. Client work stays private. You can reach me on [LinkedIn](https://www.linkedin.com/in/joshijay802/).
 
 Every folder is a complete project with its own README: what it does, why I built it that way, how to run it, how it is tested, and what it does not do yet.
 
