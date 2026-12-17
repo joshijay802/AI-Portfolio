@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>PDF to Markdown</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script src="vendor/marked.min.js" defer></script>
+  <script src="vendor/purify.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <!-- Icons: Tabler Icons (MIT), outline set -->
+  <svg width="0" height="0" class="sprite" aria-hidden="true">
+    <symbol id="i-markdown" viewBox="0 0 24 24"><path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z"/><path d="M7 15v-6l2 2l2 -2v6"/><path d="M14 13l2 2l2 -2m-2 2v-6"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z"/><path d="M12 11v6"/><path d="M9.5 13.5l2.5 -2.5l2.5 2.5"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z"/><path d="M9 9l1 0"/><path d="M9 13l6 0"/><path d="M9 17l6 0"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z"/><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5l10 -10"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2"/><path d="M7 11l5 5l5 -5"/><path d="M12 4l0 12"/></symbol>
+    <symbol id="i-zip" viewBox="0 0 24 24"><path d="M6 20.735a2 2 0 0 1 -1 -1.735v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2h-1"/><path d="M11 17a2 2 0 0 1 2 2v2a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1v-2a2 2 0 0 1 2 -2z"/><path d="M11 5l-1 0"/><path d="M13 7l-1 0"/><path d="M11 9l-1 0"/><path d="M13 11l-1 0"/><path d="M11 13l-1 0"/><path d="M13 15l-1 0"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="icon brand-mark"><use href="#i-markdown"/></svg>
+      <span>PDF to Markdown</span>
+    </div>
+    <p class="topbar-note">Converted on this computer. Files are not uploaded anywhere else.</p>
+  </header>
+
+  <main class="workspace">
+    <aside class="sidebar">
+      <section class="dropzone" id="dropzone" aria-label="Add PDF files">
+        <svg class="icon dropzone-icon"><use href="#i-upload"/></svg>
+        <p class="dropzone-title">Drop PDF files here</p>
+        <button type="button" class="btn btn-primary" id="browse">Choose files</button>
+        <p class="dropzone-limit">PDF only, up to 100 MB each</p>
+        <input type="file" id="file-input" accept="application/pdf,.pdf" multiple hidden>
+      </section>
+
+      <fieldset class="options">
+        <legend>Options</legend>
+        <label class="check">
+          <input type="checkbox" id="opt-images">
+          <span>Embed images<small>Figures are stored inside the Markdown file, which makes it larger.</small></span>
+        </label>
+        <label class="check">
+          <input type="checkbox" id="opt-page-markers">
+          <span>Mark page breaks<small>Adds a divider and a page number comment between pages.</small></span>
+        </label>
+        <label class="check">
+          <input type="checkbox" id="opt-headers-footers">
+          <span>Keep page headers and footers<small>Off by default, so page numbers and running titles are left out.</small></span>
+        </label>
+        <p class="options-note">Settings apply to the next conversion. To apply them to a finished file, use Convert again.</p>
+      </fieldset>
+
+      <section class="queue" aria-labelledby="queue-title">
+        <div class="queue-head">
+          <h2 id="queue-title">Files <span class="queue-count" id="queue-count"></span></h2>
+          <button type="button" class="btn btn-quiet btn-sm" id="clear-all" hidden>Clear</button>
+        </div>
+        <ul class="file-list" id="file-list"></ul>
+        <p class="queue-empty" id="queue-empty">No files yet.</p>
+        <button type="button" class="btn btn-secondary btn-block" id="download-all" hidden>
+          <svg class="icon"><use href="#i-zip"/></svg><span>Download all as .zip</span>
+        </button>
+      </section>
+    </aside>
+
+    <section class="output" aria-labelledby="output-title">
+      <div class="output-bar">
+        <div class="output-heading">
+          <h2 id="output-title">No file selected</h2>
+          <p class="output-meta" id="output-meta"></p>
+        </div>
+        <div class="output-actions" id="output-actions" hidden>
+          <div class="segmented" role="group" aria-label="View">
+            <button type="button" data-view="preview" aria-pressed="true">Preview</button>
+            <button type="button" data-view="source" aria-pressed="false">Markdown</button>
+          </div>
+          <button type="button" class="btn btn-secondary" id="copy">
+            <svg class="icon"><use href="#i-copy"/></svg><span>Copy</span>
+          </button>
+          <button type="button" class="btn btn-primary" id="download">
+            <svg class="icon"><use href="#i-download"/></svg><span>Download .md</span>
+          </button>
+        </div>
+      </div>
+      <div class="output-body" id="output-body" tabindex="-1"></div>
+    </section>
+  </main>
+
+  <div class="drop-overlay" id="drop-overlay" hidden>
+    <div class="drop-overlay-inner">
+      <svg class="icon"><use href="#i-upload"/></svg>
+      <p>Drop to convert</p>
+    </div>
+  </div>
+
+  <div class="sr-only" id="announcer" aria-live="polite"></div>
+
+  <template id="tpl-empty">
+    <div class="state">
+      <svg class="icon state-icon"><use href="#i-file"/></svg>
+      <p class="state-title">Your Markdown will appear here</p>
+      <p class="state-text">Choose a PDF, or drop one anywhere in this window.</p>
+    </div>
+  </template>
+
+  <template id="tpl-working">
+    <div class="working">
+      <p class="working-status"><span data-status></span> <span class="working-elapsed" data-elapsed></span></p>
+      <p class="working-hint" data-hint></p>
+      <div class="skeleton" aria-hidden="true">
+        <span class="sk sk-h"></span>
+        <span class="sk"></span><span class="sk"></span><span class="sk sk-short"></span>
+        <span class="sk sk-h2"></span>
+        <span class="sk"></span><span class="sk"></span><span class="sk"></span><span class="sk sk-mid"></span>
+      </div>
+    </div>
+  </template>
+
+  <template id="tpl-error">
+    <div class="state state-error" role="alert">
+      <svg class="icon state-icon"><use href="#i-alert"/></svg>
+      <p class="state-title">This file could not be converted</p>
+      <p class="state-text" data-message></p>
+      <button type="button" class="btn btn-secondary" data-retry>
+        <svg class="icon"><use href="#i-refresh"/></svg><span>Convert again</span>
+      </button>
+    </div>
+  </template>
+</body>
+</html>
