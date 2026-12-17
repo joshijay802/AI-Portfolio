@@ -1,5 +1,5 @@
 {
-  "name": "Grocery Store Automation Agent",
+  "name": "Telegram order bot",
   "nodes": [
     {
       "parameters": {
@@ -8,453 +8,330 @@
         ],
         "additionalFields": {}
       },
-      "id": "trigger-telegram",
-      "name": "Telegram_Trigger",
+      "name": "Telegram message",
       "type": "n8n-nodes-base.telegramTrigger",
-      "typeVersion": 1,
+      "typeVersion": 1.2,
       "position": [
         0,
-        0
+        300
       ],
+      "webhookId": "5b0e7c52-3f0a-4c55-9a43-2d1f6e8b7a10",
       "credentials": {
         "telegramApi": {
-          "name": "Telegram Order Bot"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "values": {
-          "string": [
-            {
-              "name": "run_id",
-              "value": "={{ $execution.id }}"
-            },
-            {
-              "name": "user_id",
-              "value": "={{ $json.message.chat.id }}"
-            },
-            {
-              "name": "user_input",
-              "value": "={{ $json.message.text }}"
-            },
-            {
-              "name": "timestamp",
-              "value": "={{ $now }}"
-            }
-          ]
+          "name": "Telegram bot"
         }
       },
-      "id": "init-context",
-      "name": "Layer 1: Init Context",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 1,
-      "position": [
-        200,
-        0
-      ]
+      "id": "3a0236c7-c2bb-4a73-b1e8-c4925e2b8321"
     },
     {
       "parameters": {
-        "jsCode": "// Layer 1: Loop Detection\n// Check if the last 3 messages from this user were identical (mock logic)\n// In production, you'd check a database or the n8n execution history.\n\nconst currentInput = $input.item.json.user_input;\n// For now, we pass. Implementation depends on external storage.\nreturn $input.item;"
-      },
-      "id": "loop-detection",
-      "name": "Layer 1: Loop Detection",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 1,
-      "position": [
-        400,
-        0
-      ]
-    },
-    {
-      "parameters": {
-        "fileSelector": "/home/node/.n8n/grocery_data/inventory_template.csv",
-        "options": {}
-      },
-      "id": "read-inventory",
-      "name": "Read Inventory",
-      "type": "n8n-nodes-base.spreadsheetFile",
-      "typeVersion": 1,
-      "position": [
-        600,
-        -100
-      ]
-    },
-    {
-      "parameters": {
-        "jsCode": "const fs = require('fs');\nconst data = fs.readFileSync('/home/node/.n8n/grocery_data/learning_examples.json', 'utf8');\nreturn [{json: {learning_examples: JSON.parse(data)}}];"
-      },
-      "id": "read-learning",
-      "name": "Read Learning Examples",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 1,
-      "position": [
-        600,
-        100
-      ]
-    },
-    {
-      "parameters": {
-        "model": "gpt-4o",
-        "messages": {
-          "values": [
+        "assignments": {
+          "assignments": [
             {
-              "role": "system",
-              "content": "You are a Grocery Operations Assistant. \nYOUR GOAL: Help customers place orders, checking stock from the provided inventory.\n\nCRITICAL RULES:\n1. INPUTS: You have access to INVENTORY and LEARNING_EXAMPLES (past mistakes).\n2. OUTPUT: You MUST output strict JSON.\n3. NO ASSUMPTIONS: If quantity/variant is missing, ASK. Do not guess.\n4. CONFIDENCE: Rate 0.0-1.0. If < 0.8, you MUST ask a clarifying question.\n5. SAFETY: If abusive/stuck, intent = 'ESCALATE'.\n\nJSON SCHEMA:\n{\n  \"thought\": \"string\",\n  \"intent\": \"NEW_ORDER\" | \"CONFIRM\" | \"CANCEL\" | \"CORRECTION\" | \"INFO\" | \"ESCALATE\",\n  \"order_items\": [ { \"product_id\": \"string\", \"qty\": number } ],\n  \"clarifying_question\": \"string (if confidence < 0.8)\",\n  \"final_response_text\": \"string (for user)\",\n  \"confidence_score\": number\n}\n\nINVENTORY CONTEXT:\n{{ $items('Read Inventory')[0].json }}\n\nLEARNING EXAMPLES:\n{{ $items('Read Learning Examples')[0].json }}"
+              "id": "2f3af169-0860-48f3-b62c-3285f89e7e7b",
+              "name": "data_folder",
+              "value": "/home/node/.n8n/grocery_data",
+              "type": "string"
             },
             {
-              "role": "user",
-              "content": "={{ $('init-context').item.json.user_input }}"
+              "id": "9322d1ec-8481-40e2-9c75-af4a11565cf0",
+              "name": "owner_chat_id",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "04c255e4-cad0-4f82-9638-86a5ccc0f2db",
+              "name": "model",
+              "value": "gpt-4o",
+              "type": "string"
+            },
+            {
+              "id": "a0ae8791-660c-488c-9fbf-e0d6656658cb",
+              "name": "openai_url",
+              "value": "https://api.openai.com/v1/chat/completions",
+              "type": "string"
             }
           ]
         },
-        "jsonOutput": true
+        "includeOtherFields": true,
+        "options": {}
       },
-      "id": "llm-sandbox",
-      "name": "Layer 3: LLM Sandbox",
-      "type": "n8n-nodes-base.openAi",
-      "typeVersion": 1,
+      "name": "Shop settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
       "position": [
-        900,
-        0
+        220,
+        300
       ],
-      "credentials": {
-        "openAiApi": {
-          "name": "OpenAI Account"
-        }
-      }
+      "id": "f322c59c-53b7-4e1f-8aa9-cd23c84a5e89"
+    },
+    {
+      "parameters": {
+        "jsCode": "// \"Prepare\" Code node: read the shop's files, notice loops, and build the request for the model.\n// n8n needs NODE_FUNCTION_ALLOW_BUILTIN=fs,path for the require calls below.\nconst fs = require('fs');\nconst path = require('path');\n\nconst MAX_TURNS = 8; // messages of this chat's history sent to the model\nconst LOOP_LIMIT = 3; // the same message, or unanswered questions in a row, before a person is called\n\nfunction parseCsv(src) {\n  const rows = [];\n  let row = [], cell = '', quoted = false;\n  src = src.replace(/^﻿/, '');\n  for (let i = 0; i < src.length; i++) {\n    const c = src[i];\n    if (quoted) {\n      if (c === '\"' && src[i + 1] === '\"') { cell += '\"'; i++; }\n      else if (c === '\"') quoted = false;\n      else cell += c;\n    } else if (c === '\"') quoted = true;\n    else if (c === ',') { row.push(cell); cell = ''; }\n    else if (c === '\\n' || c === '\\r') {\n      if (c === '\\r' && src[i + 1] === '\\n') i++;\n      row.push(cell); rows.push(row); row = []; cell = '';\n    } else cell += c;\n  }\n  if (cell || row.length) { row.push(cell); rows.push(row); }\n  const [head = [], ...body] = rows.filter((r) => r.some((v) => v.trim() !== ''));\n  const columns = head.map((h) => h.trim());\n  return { columns, rows: body.map((r) => Object.fromEntries(columns.map((h, i) => [h, (r[i] ?? '').trim()]))) };\n}\n\nconst input = $input.first().json;\nconst msg = input.message || {};\nconst chatId = String(msg.chat?.id ?? '');\nconst text = (msg.text || '').trim();\nconst customer = [msg.from?.first_name, msg.from?.last_name].filter(Boolean).join(' ') || 'Customer';\nconst settings = {\n  data_folder: input.data_folder,\n  owner_chat_id: String(input.owner_chat_id ?? '').trim(),\n  model: input.model || 'gpt-4o',\n  openai_url: input.openai_url,\n};\nconst base = { chat_id: chatId, customer, text, settings, ask_ai: false };\n\nif (!text) return [{ json: { ...base, outcome: 'not_text' } }];\nif (text === '/start') return [{ json: { ...base, outcome: 'start' } }];\n\nlet inventory, orders, examples;\ntry {\n  const read = (name) => fs.readFileSync(path.join(settings.data_folder, name), 'utf8');\n  inventory = parseCsv(read('inventory.csv'));\n  orders = parseCsv(read('orders.csv'));\n  examples = JSON.parse(read('learning_examples.json'));\n} catch (err) {\n  return [{ json: { ...base, outcome: 'setup_error', error: err.message } }];\n}\n\n// Each chat's memory lives in the workflow's static data, which n8n saves after every production run.\n// Chat memory lives in this n8n process; move it to a table if several workers handle messages.\nconst memory = $getWorkflowStaticData('global');\nconst chat = ((memory.chats ??= {})[chatId] ??= { turns: [], last_text: '', repeats: 0, questions: 0 });\nconst said = text.toLowerCase().replace(/\\s+/g, ' ');\nchat.repeats = said === chat.last_text ? chat.repeats + 1 : 1;\nchat.last_text = said;\n\nconst pending = [...orders.rows].reverse().find((o) => o.ChatID === chatId && o.Status === 'PENDING') || null;\nconst shop = { ...base, inventory, orders, pending };\n\nif (chat.repeats >= LOOP_LIMIT || chat.questions >= LOOP_LIMIT) return [{ json: { ...shop, outcome: 'loop' } }];\n\nconst products = inventory.rows\n  .map((p) => `${p.ProductID} | ${p.ProductName} | ${p.StockQuantity} ${p.Unit} in stock | ${p.Price} per ${p.Unit}`)\n  .join('\\n');\nconst lessons = examples.map((e) => `- \"${e.user_input}\": ${e.correct_interpretation}`).join('\\n') || '- none yet';\n\nconst system = `You take grocery orders for a small shop over Telegram.\n\nAnswer with one JSON object and nothing else:\n{\"intent\": \"NEW_ORDER\", \"items\": [{\"product_id\": \"PROD_001\", \"qty\": 2}], \"confidence\": 0.9, \"question\": \"\", \"reply\": \"\"}\n\nintent is one of:\n- NEW_ORDER: the customer says what they want.\n- CORRECTION: they change the order that is waiting. Put the full updated list in items.\n- CONFIRM: they agree to the order that is waiting.\n- CANCEL: they call off the order that is waiting.\n- INFO: they ask about products, prices or stock. Answer in reply.\n- ESCALATE: they ask for a person, complain, or are abusive.\n\nRules:\n- Only use products from the list below, by product_id. Never invent a product or a price.\n- qty is in the product's unit.\n- If a product, a variant or a quantity is unclear, set confidence below 0.8 and ask one short question in question.\n- Do not work out prices or totals. The shop's system does that.\n\nProducts (product_id | name | stock | price):\n${products}\n\nOrder waiting for confirmation: ${pending ? `${pending.OrderID}: ${pending.Items}` : 'none'}\n\nMistakes made before. Do not repeat them:\n${lessons}`;\n\nconst request = {\n  model: settings.model,\n  temperature: 0,\n  response_format: { type: 'json_object' },\n  messages: [{ role: 'system', content: system }, ...chat.turns.slice(-MAX_TURNS), { role: 'user', content: text }],\n};\nreturn [{ json: { ...shop, outcome: 'ask_ai', ask_ai: true, request } }];\n"
+      },
+      "name": "Prepare",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ],
+      "id": "91ecc387-ca23-4b5b-aa79-554c669e289f"
     },
     {
       "parameters": {
         "conditions": {
-          "number": [
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
             {
-              "value1": "={{ $json.confidence_score }}",
-              "operation": "smaller",
-              "value2": 0.8
+              "id": "21dc0261-06bb-4c57-8e4e-4e748f950e43",
+              "leftValue": "={{ $json.ask_ai }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
             }
-          ]
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Needs the model?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        300
+      ],
+      "id": "93ea71af-179f-49d6-8f6d-5c5a2a85f61a"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.settings.openai_url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.request) }}",
+        "options": {
+          "timeout": 60000
         }
       },
-      "id": "check-confidence",
-      "name": "Layer 4: Confidence Check",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 1,
+      "name": "Ask the model",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        200
+      ],
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "openAiApi": {
+          "name": "OpenAI"
+        }
+      },
+      "id": "7a990eb0-e914-447c-afea-5016e4d2b8fa"
+    },
+    {
+      "parameters": {
+        "jsCode": "// \"Decide and save\" Code node: check the model's answer against the real stock, update the\n// spreadsheets, and write the replies. The model only suggests; prices, stock and order status\n// are decided here. n8n needs NODE_FUNCTION_ALLOW_BUILTIN=fs,path for the require calls below.\nconst fs = require('fs');\nconst path = require('path');\n\nconst MIN_CONFIDENCE = 0.8;\nconst MAX_TURNS = 8;\nconst ORDER_COLUMNS = ['OrderID', 'ChatID', 'CustomerName', 'Items', 'Lines', 'Total', 'Status', 'Created', 'Updated'];\n\nfunction toCsv(columns, rows) {\n  const cell = (v) => {\n    let s = v == null ? '' : String(v);\n    if (/^[=+\\-@\\t\\r]/.test(s) && Number.isNaN(Number(s))) s = `'${s}`; // Excel must not run it as a formula\n    return /[\",\\r\\n]/.test(s) ? `\"${s.replace(/\"/g, '\"\"')}\"` : s;\n  };\n  return [columns, ...rows.map((r) => columns.map((c) => r[c]))].map((r) => r.map(cell).join(',')).join('\\r\\n') + '\\r\\n';\n}\n\nfunction writeAtomic(file, content) {\n  fs.writeFileSync(`${file}.tmp`, content, 'utf8');\n  fs.renameSync(`${file}.tmp`, file);\n}\n\nconst ctx = $('Prepare').first().json;\nconst input = $input.first().json;\nconst { chat_id: chatId, customer, settings } = ctx;\nconst memory = $getWorkflowStaticData('global');\nconst chat = ((memory.chats ??= {})[chatId] ??= { turns: [], last_text: '', repeats: 0, questions: 0 });\n\nconst inventory = ctx.inventory?.rows ?? [];\nconst orders = ctx.orders?.rows ?? [];\nconst byId = new Map(inventory.map((p) => [p.ProductID, p]));\nconst pending = ctx.pending && orders.find((o) => o.OrderID === ctx.pending.OrderID);\nconst now = new Date().toISOString();\n\nlet reply = '';\nlet ownerAlert = '';\nlet asked = false;\nlet ordersChanged = false;\nlet inventoryChanged = false;\n\nconst num = (n) => String(Number(Number(n).toFixed(3)));\nconst money = (n) => Number(n).toFixed(2);\nconst lineText = (l) => `${num(l.qty)} ${byId.get(l.product_id).Unit} ${byId.get(l.product_id).ProductName}`;\nconst lineCost = (l) => l.qty * Number(byId.get(l.product_id).Price);\nconst totalOf = (lines) => lines.reduce((sum, l) => sum + lineCost(l), 0);\nconst ask = (question) => { reply = question; asked = true; };\n\nfunction shortfall(lines) {\n  for (const l of lines) {\n    const p = byId.get(l.product_id);\n    if (!p) return 'Sorry, one of those items is no longer on our list.';\n    if (l.qty > Number(p.StockQuantity)) return `Sorry, we only have ${num(p.StockQuantity)} ${p.Unit} of ${p.ProductName} left.`;\n  }\n  return '';\n}\n\nfunction callPerson(reason) {\n  reply = 'I will ask someone from the shop to help you. They will message you here shortly.';\n  ownerAlert = `${customer} (chat ${chatId}) needs a person: ${reason}. Their last message: \"${ctx.text}\"`;\n  chat.repeats = 0;\n  chat.questions = 0;\n}\n\nfunction setStatus(order, status) {\n  order.Status = status;\n  order.Updated = now;\n  ordersChanged = true;\n}\n\nfunction readModel() {\n  if (input.error) throw new Error(input.error.message || String(input.error));\n  const a = JSON.parse(input.choices?.[0]?.message?.content ?? '');\n  return {\n    intent: String(a.intent ?? '').toUpperCase(),\n    items: Array.isArray(a.items) ? a.items : [],\n    confidence: Number(a.confidence ?? 0),\n    question: String(a.question ?? '').trim(),\n    reply: String(a.reply ?? '').trim(),\n  };\n}\n\nfunction takeOrder(a) {\n  if (a.confidence < MIN_CONFIDENCE || !a.items.length) return ask(a.question || 'Which products would you like, and how much of each?');\n  const lines = [];\n  for (const item of a.items) {\n    const p = byId.get(String(item.product_id));\n    const qty = Number(item.qty);\n    if (!p) return ask('I could not match one of those items to our list. Could you say it another way?');\n    if (!(qty > 0)) return ask(`How much ${p.ProductName} would you like?`);\n    const same = lines.find((l) => l.product_id === p.ProductID);\n    if (same) same.qty += qty;\n    else lines.push({ product_id: p.ProductID, qty });\n  }\n  const short = shortfall(lines);\n  if (short) return ask(`${short} How much would you like instead?`);\n\n  const fields = { Items: lines.map(lineText).join('; '), Lines: JSON.stringify(lines), Total: money(totalOf(lines)) };\n  let order = pending;\n  if (order) Object.assign(order, fields);\n  else {\n    const day = now.slice(0, 10).replace(/-/g, '');\n    const seq = orders.filter((o) => o.OrderID.startsWith(`ORD-${day}-`)).length + 1;\n    order = { OrderID: `ORD-${day}-${String(seq).padStart(3, '0')}`, ChatID: chatId, CustomerName: customer, ...fields, Status: 'PENDING', Created: now };\n    orders.push(order);\n  }\n  setStatus(order, 'PENDING');\n  reply = [\n    `Here is your order ${order.OrderID}:`,\n    ...lines.map((l) => `- ${lineText(l)}: ${money(lineCost(l))}`),\n    `Total: ${order.Total}`,\n    'Reply CONFIRM to place it, or tell me what to change.',\n  ].join('\\n');\n}\n\nfunction confirm() {\n  if (!pending) {\n    reply = 'You do not have an order waiting. What would you like to order?';\n    return;\n  }\n  const lines = JSON.parse(pending.Lines);\n  const short = shortfall(lines);\n  if (short) return ask(`${short} Please tell me what to change.`);\n  for (const l of lines) {\n    const p = byId.get(l.product_id);\n    p.StockQuantity = num(Number(p.StockQuantity) - l.qty);\n  }\n  inventoryChanged = true;\n  setStatus(pending, 'CONFIRMED');\n  reply = `Order ${pending.OrderID} is confirmed: ${pending.Items}. Total ${pending.Total}. Thank you!`;\n}\n\nswitch (ctx.outcome) {\n  case 'not_text':\n    reply = 'I can only read text. Please type your order, like \"2 kg apples and a loaf of bread\".';\n    break;\n  case 'start':\n    reply = `Hi ${customer}! Tell me what you need, like \"2 kg apples and a loaf of bread\", and I will put the order together.`;\n    break;\n  case 'setup_error':\n    reply = 'Sorry, the shop is not taking orders right now. Please try again later.';\n    ownerAlert = `The order bot cannot read its files: ${ctx.error}`;\n    break;\n  case 'loop':\n    callPerson('the conversation is going in circles');\n    break;\n  default: {\n    let a;\n    try {\n      a = readModel();\n    } catch (err) {\n      reply = 'Sorry, I could not handle that just now. Please try again in a minute.';\n      ownerAlert = `The order bot got no usable answer from the model: ${err.message}`;\n      break;\n    }\n    if (a.intent === 'NEW_ORDER' || a.intent === 'CORRECTION') takeOrder(a);\n    else if (a.intent === 'CONFIRM') confirm();\n    else if (a.intent === 'CANCEL') {\n      if (!pending) reply = 'There is no order waiting, so there is nothing to cancel.';\n      else { setStatus(pending, 'CANCELLED'); reply = `Order ${pending.OrderID} is cancelled.`; }\n    } else if (a.intent === 'INFO') reply = a.reply || 'Ask me about any product, its price or how much is in stock.';\n    else if (a.intent === 'ESCALATE') callPerson('they asked for a person or are unhappy');\n    else ask(a.question || 'Sorry, I did not get that. What would you like to order?');\n  }\n}\n\n// Whole files are read, changed and written back, so two messages saved at the same instant can overwrite each other. Use a database if orders get busy.\ntry {\n  if (ordersChanged) writeAtomic(path.join(settings.data_folder, 'orders.csv'), toCsv(ORDER_COLUMNS, orders));\n  if (inventoryChanged) writeAtomic(path.join(settings.data_folder, 'inventory.csv'), toCsv(ctx.inventory.columns, inventory));\n} catch (err) {\n  reply = 'Sorry, I could not save that. Please try again in a minute.';\n  ownerAlert = `The order bot could not save its files (is one open in Excel?): ${err.message}`;\n  asked = false;\n}\n\nif (ctx.outcome !== 'not_text') {\n  chat.turns = [...chat.turns, { role: 'user', content: ctx.text }, { role: 'assistant', content: reply }].slice(-MAX_TURNS);\n  chat.questions = asked ? chat.questions + 1 : 0;\n}\n\nreturn [{ json: { chat_id: chatId, reply, owner_chat_id: settings.owner_chat_id, owner_alert: settings.owner_chat_id ? ownerAlert : '' } }];\n"
+      },
+      "name": "Decide and save",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
         1100,
-        0
-      ]
+        300
+      ],
+      "id": "7a2f6a17-1650-44d2-8d81-cba311a7f7a6"
     },
     {
       "parameters": {
-        "chatId": "={{ $('init-context').item.json.user_id }}",
-        "text": "={{ $json.clarifying_question || \"I'm not sure, could you clarify?\" }}"
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.reply }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
       },
-      "id": "ask-clarification",
-      "name": "Action: Ask Clarification",
+      "name": "Reply to customer",
       "type": "n8n-nodes-base.telegram",
-      "typeVersion": 1,
+      "typeVersion": 1.2,
       "position": [
-        1300,
-        -200
+        1320,
+        200
       ],
       "credentials": {
         "telegramApi": {
-          "name": "Telegram Order Bot"
+          "name": "Telegram bot"
         }
-      }
+      },
+      "id": "7aadbd50-eda5-440d-8ea9-2ffb6baf2abf"
     },
     {
       "parameters": {
-        "dataType": "string",
-        "value1": "={{ $json.intent }}",
-        "rules": {
-          "rules": [
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
             {
-              "value2": "NEW_ORDER"
-            },
-            {
-              "value2": "CONFIRM"
-            },
-            {
-              "value2": "CANCEL"
-            },
-            {
-              "value2": "CORRECTION"
-            },
-            {
-              "value2": "ESCALATE"
+              "id": "93f8b8e6-f85d-4129-a42f-5fe6ef78136b",
+              "leftValue": "={{ $json.owner_alert }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
             }
-          ]
-        }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
       },
-      "id": "switch-intent",
-      "name": "Router: Intent Switch",
-      "type": "n8n-nodes-base.switch",
-      "typeVersion": 1,
+      "name": "Alert the owner?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
       "position": [
-        1300,
-        200
-      ]
+        1320,
+        400
+      ],
+      "id": "ef5371c3-ca17-42cc-8e93-03e6f6ec5b61"
     },
     {
       "parameters": {
-        "chatId": "123456789_ADMIN",
-        "text": "⚠️ ESCALATION REQUIRED. User {{ $('init-context').item.json.user_id }} is stuck."
+        "chatId": "={{ $json.owner_chat_id }}",
+        "text": "={{ $json.owner_alert }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
       },
-      "id": "escalate-admin",
-      "name": "Action: Notify Admin",
+      "name": "Alert owner",
       "type": "n8n-nodes-base.telegram",
-      "typeVersion": 1,
+      "typeVersion": 1.2,
       "position": [
-        1600,
-        600
+        1540,
+        400
       ],
       "credentials": {
         "telegramApi": {
-          "name": "Telegram Admin Bot"
+          "name": "Telegram bot"
         }
-      }
-    },
-    {
-      "parameters": {
-        "operation": "append",
-        "fileSelector": "/home/node/.n8n/grocery_data/orders_template.csv",
-        "options": {}
       },
-      "id": "write-order",
-      "name": "Action: Write Pending Order",
-      "type": "n8n-nodes-base.spreadsheetFile",
-      "typeVersion": 1,
-      "position": [
-        1600,
-        -100
-      ]
-    },
-    {
-      "parameters": {
-        "chatId": "={{ $('init-context').item.json.user_id }}",
-        "text": "={{ $json.final_response_text }}"
-      },
-      "id": "reply-user",
-      "name": "Reply to User",
-      "type": "n8n-nodes-base.telegram",
-      "typeVersion": 1,
-      "position": [
-        1900,
-        0
-      ],
-      "credentials": {
-        "telegramApi": {
-          "name": "Telegram Order Bot"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "jsCode": "const fs = require('fs');\nconst inventoryPath = '/home/node/.n8n/grocery_data/inventory_template.csv';\n\nconst inventoryItems = $('Read Inventory').all().map(i => i.json);\nconst orderItems = $input.item.json.order_items;\n\n// Update Stock\nfor (const orderItem of orderItems) {\n  const product = inventoryItems.find(p => p.ProductID === orderItem.product_id);\n  if (product) {\n    product.StockQuantity = parseInt(product.StockQuantity) - orderItem.qty;\n  }\n}\n\n// Convert to CSV\nconst header = Object.keys(inventoryItems[0]).join(',');\nconst rows = inventoryItems.map(item => Object.values(item).join(','));\nconst csvContent = [header, ...rows].join('\\n');\n\n// Write to Disk\nfs.writeFileSync(inventoryPath, csvContent);\n\nreturn $input.item;"
-      },
-      "id": "update-inventory",
-      "name": "Action: Update Inventory (Confirm)",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 1,
-      "position": [
-        1600,
-        200
-      ]
-    },
-    {
-      "parameters": {
-        "operation": "append",
-        "fileSelector": "/home/node/.n8n/grocery_data/orders_template.csv",
-        "options": {}
-      },
-      "id": "write-confirmed",
-      "name": "Action: Write Confirmed Order",
-      "type": "n8n-nodes-base.spreadsheetFile",
-      "typeVersion": 1,
-      "position": [
-        1750,
-        200
-      ]
-    },
-    {
-      "parameters": {
-        "httpMethod": "POST",
-        "path": "grocery-test",
-        "options": {}
-      },
-      "id": "dev-webhook",
-      "name": "Dev Webhook",
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 1,
-      "position": [
-        0,
-        200
-      ]
+      "id": "983f893f-0c5b-478a-adf0-9c99c76fe762"
     }
   ],
   "connections": {
-    "Telegram_Trigger": {
+    "Telegram message": {
       "main": [
         [
           {
-            "node": "Layer 1: Init Context",
+            "node": "Shop settings",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Layer 1: Init Context": {
+    "Shop settings": {
       "main": [
         [
           {
-            "node": "Layer 1: Loop Detection",
+            "node": "Prepare",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Layer 1: Loop Detection": {
+    "Prepare": {
       "main": [
         [
           {
-            "node": "Read Inventory",
+            "node": "Needs the model?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs the model?": {
+      "main": [
+        [
+          {
+            "node": "Ask the model",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Decide and save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the model": {
+      "main": [
+        [
+          {
+            "node": "Decide and save",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Decide and save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decide and save": {
+      "main": [
+        [
+          {
+            "node": "Reply to customer",
             "type": "main",
             "index": 0
           },
           {
-            "node": "Read Learning Examples",
+            "node": "Alert the owner?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Read Inventory": {
+    "Alert the owner?": {
       "main": [
         [
           {
-            "node": "Layer 3: LLM Sandbox",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Read Learning Examples": {
-      "main": [
-        [
-          {
-            "node": "Layer 3: LLM Sandbox",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Layer 3: LLM Sandbox": {
-      "main": [
-        [
-          {
-            "node": "Layer 4: Confidence Check",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Layer 4: Confidence Check": {
-      "main": [
-        [
-          {
-            "node": "Action: Ask Clarification",
+            "node": "Alert owner",
             "type": "main",
             "index": 0
           }
         ],
-        [
-          {
-            "node": "Router: Intent Switch",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Router: Intent Switch": {
-      "main": [
-        [
-          {
-            "node": "Action: Write Pending Order",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Action: Update Inventory (Confirm)",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [],
-        [],
-        [
-          {
-            "node": "Action: Notify Admin",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Action: Update Inventory (Confirm)": {
-      "main": [
-        [
-          {
-            "node": "Action: Write Confirmed Order",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Action: Write Confirmed Order": {
-      "main": [
-        [
-          {
-            "node": "Reply to User",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Action: Write Pending Order": {
-      "main": [
-        [
-          {
-            "node": "Reply to User",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Dev Webhook": {
-      "main": [
-        [
-          {
-            "node": "Layer 1: Init Context",
-            "type": "main",
-            "index": 0
-          }
-        ]
+        []
       ]
     }
+  },
+  "settings": {
+    "executionOrder": "v1"
   }
 }

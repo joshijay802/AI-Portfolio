@@ -1,2 +1,0 @@
-RunID,ChatID,CustomerName,OrderDetails,TotalAmount,Status,Timestamp
-INIT_001,123456789,Test User,"Apple (1kg), Milk (1L)",5.50,CONFIRMED,2024-01-01T12:00:00Z

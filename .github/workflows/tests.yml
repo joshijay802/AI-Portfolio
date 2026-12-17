@@ -46,3 +46,15 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+
+  telegram-order-bot:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: telegram-order-bot
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node --test test_bot.mjs

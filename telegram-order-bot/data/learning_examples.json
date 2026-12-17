@@ -1,7 +1,12 @@
 [
   {
     "user_input": "I want 5 apples but the red ones",
-    "correct_interpretation": "User wants 'Red Delicious Apples' specifically, not generic apples.",
-    "correction_note": "Initial Seed Example"
+    "correct_interpretation": "They mean Red Delicious Apple (PROD_005), not the plain Apple.",
+    "correction_note": "Initial seed example"
+  },
+  {
+    "user_input": "12 eggs please",
+    "correct_interpretation": "Eggs are sold by the dozen, so this is qty 1 of PROD_004, not 12.",
+    "correction_note": "Unit mix-up seen in testing"
   }
 ]
