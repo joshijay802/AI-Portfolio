@@ -1,0 +1,11 @@
+openai
+langchain
+langchain-openai
+langchain-postgres
+psycopg2-binary
+python-dotenv
+fastapi
+uvicorn
+pypdf
+langchain-community
+aiofiles
