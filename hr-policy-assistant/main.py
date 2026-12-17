@@ -39,7 +39,7 @@ Handbook passages:
 """
 
 app = FastAPI(title="HR policy assistant")
-_sessions = {}  # ponytail: in-memory chat history, lost on restart; move to Postgres if this runs as more than one process
+_sessions = {}  # in-memory chat history, lost on restart; move to Postgres if this runs as more than one process
 
 
 @cache

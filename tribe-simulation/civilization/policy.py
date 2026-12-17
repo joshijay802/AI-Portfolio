@@ -14,7 +14,7 @@ from civilization.dynamics import (
 REST = 0
 NORTH, SOUTH, EAST, WEST = 1, 2, 3, 4
 SHELTER = (TERRAIN_FOREST, TERRAIN_CAVE)
-NEAREST_OF = 10  # ponytail: only the first 10 known resources are scanned, the full map if pathing matters
+NEAREST_OF = 10  # only the first 10 known resources are scanned, the full map if pathing matters
 
 
 def is_night(world_time):

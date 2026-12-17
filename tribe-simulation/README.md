@@ -34,9 +34,7 @@ A generation runs until everyone has died or a step limit passes. Each tribe sco
 | Mean, generations 1 to 10 | 287 |
 | Mean, generations 21 to 30 | 305 |
 
-**What I take from it:** survival now depends on behaviour. A generation lasts 6 to 19 days, where the first version never got past one. But the improvement across generations is small next to the noise, and the winning traits jump around from one generation to the next. Each generation is scored on a single random world, so a lucky map outweighs better traits. The next step is to score every trait set on the same several worlds before selecting.
-
-**What changed along the way:** in the first version, body temperature always sank to the air temperature, so everyone froze within a day whatever they did, and the evolved traits were never read. Adding body heat, shelter-seeking and trait-driven thresholds is what made the question answerable. The commit history shows both versions.
+**What I take from it:** survival depends on behaviour. A generation lasts 6 to 19 days. But the improvement across generations is small next to the noise, and the winning traits jump around from one generation to the next. Each generation is scored on a single random world, so a lucky map outweighs better traits. The next step is to score every trait set on the same several worlds before selecting.
 
 ## Run it
 

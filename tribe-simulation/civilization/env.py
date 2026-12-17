@@ -40,7 +40,7 @@ class CivilizationEnv(ParallelEnv):
 
     def reset(self, seed=None, options=None):
         if seed is not None:
-            np.random.seed(seed)  # ponytail: global NumPy seed; a per-env Generator if several envs run in one process
+            np.random.seed(seed)  # global NumPy seed; a per-env Generator if several envs run in one process
         # A wipeout starts the next generation. Pass options={"evolve": True/False} to decide explicitly.
         if (options or {}).get("evolve", self.timestep > 0 and len(self.agents) == 0):
             self.evolve_traits()

@@ -32,7 +32,7 @@ for _type, _ext in [("text/javascript", ".js"), ("text/css", ".css"), ("image/sv
 app = Flask(__name__, static_folder="static", static_url_path="")
 app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_MB * 1024 * 1024
 
-# ponytail: MuPDF is not thread-safe, so conversions run one at a time.
+# MuPDF is not thread-safe, so conversions run one at a time.
 # Switch to a process pool if several people share one server.
 _convert_lock = threading.Lock()
 
@@ -43,7 +43,7 @@ _ocr_engine = select_ocr_function()  # RapidOCR from requirements.txt; None if m
 def ocr_scanned_pages_only(page, **kwargs):
     """Left alone, the converter also OCRs figure pages of digital PDFs: twice as slow,
     and diagram labels leak into the text. Only OCR pages without a real text layer."""
-    # ponytail: 50-character cutoff is a heuristic; lower it if stamped scans get skipped.
+    # The 50-character cutoff is a heuristic; lower it if stamped scans get skipped.
     if len(page.get_text().strip()) < 50:
         _ocr_engine(page, **kwargs)
 
